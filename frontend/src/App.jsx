@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, ArrowDown, ArrowUpRight, Check, ChevronRight, CircleHelp, Clock3, Headphones, LoaderCircle, LockKeyhole, Mic, MicOff, Shield, ShieldAlert, Sparkles, Volume2, Wifi, WifiOff } from 'lucide-react'
+import { AlertTriangle, ArrowUpRight, Check, ChevronRight, CircleHelp, Headphones, LoaderCircle, LockKeyhole, Mic, MicOff, Shield, ShieldAlert, Volume2, Wifi, WifiOff } from 'lucide-react'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
 
@@ -30,10 +30,7 @@ export default function App() {
 
   async function loadHistory() {
     try {
-      const [health, checks] = await Promise.all([
-        request('/api/health'),
-        request(`${API_BASE}/checks?limit=5`),
-      ])
+      const [health, checks] = await Promise.all([request('/api/health'), request(`${API_BASE}/checks?limit=5`)])
       setApiOnline(health.status === 'ok')
       setHistory(checks.items)
     } catch { setApiOnline(false) }
@@ -109,24 +106,17 @@ export default function App() {
           </div>
         </div>
       </header>
-
       <main id="home" className="mx-auto max-w-7xl px-5 pb-16 pt-9 sm:px-8 sm:pt-14">
         <section className="grid items-start gap-12 lg:grid-cols-[.88fr_1.12fr] lg:gap-16">
           <div className="pt-2">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#e7d6d3] bg-white/70 px-3 py-1.5 text-xs font-bold uppercase tracking-[.12em] text-[#9d4848]"><span className="h-2 w-2 rounded-full bg-danger" /> Your moment to pause</div>
             <h1 className="max-w-xl text-5xl font-semibold leading-[1.05] tracking-[-.055em] sm:text-6xl">Before you believe.<br /><span className="text-danger">Before you pay.</span></h1>
             <p className="mt-6 max-w-lg text-lg leading-8 text-muted">A suspicious call, message, or payment request? Take a breath. RUKO helps you spot pressure tactics before you act.</p>
-            <div className="mt-9 grid max-w-lg grid-cols-3 gap-3">
-              {[['01', 'Pause'], ['02', 'Check'], ['03', 'Choose']].map(([n, word]) => <div key={n} className="border-t-2 border-ink/10 pt-3"><span className="text-xs font-bold text-danger">{n}</span><p className="mt-1 font-semibold">{word}</p></div>)}
-            </div>
+            <div className="mt-9 grid max-w-lg grid-cols-3 gap-3">{[['01', 'Pause'], ['02', 'Check'], ['03', 'Choose']].map(([n, word]) => <div key={n} className="border-t-2 border-ink/10 pt-3"><span className="text-xs font-bold text-danger">{n}</span><p className="mt-1 font-semibold">{word}</p></div>)}</div>
             <div className="mt-8 flex items-start gap-3 rounded-2xl bg-[#e8eee9] p-4 text-sm leading-6 text-ink/75"><LockKeyhole size={18} className="mt-1 shrink-0 text-ink/60" /><p><strong className="text-ink">Your safety comes first.</strong> Never share an OTP, UPI PIN, password, or screen access with someone who contacts you unexpectedly.</p></div>
           </div>
-
           <section className="rounded-[1.75rem] border border-black/5 bg-white p-5 shadow-card sm:p-8" aria-labelledby="check-heading">
-            <div className="flex items-start justify-between gap-4">
-              <div><p className="text-xs font-bold uppercase tracking-[.16em] text-danger">The RUKO check</p><h2 id="check-heading" className="mt-2 text-2xl font-semibold tracking-tight">What feels suspicious?</h2><p className="mt-2 text-sm leading-6 text-muted">Paste a message or describe what someone asked you to do.</p></div>
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-ink text-white"><Headphones size={20} /></span>
-            </div>
+            <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-danger">The RUKO check</p><h2 id="check-heading" className="mt-2 text-2xl font-semibold tracking-tight">What feels suspicious?</h2><p className="mt-2 text-sm leading-6 text-muted">Paste a message or describe what someone asked you to do.</p></div><span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-ink text-white"><Headphones size={20} /></span></div>
             <form onSubmit={analyze} className="mt-6">
               <label htmlFor="message" className="sr-only">Describe the call, message, or request</label>
               <textarea id="message" value={message} onChange={(e) => setMessage(e.target.value.slice(0, 5000))} placeholder="For example: Someone called saying my bank account will be blocked unless I share an OTP…" rows={6} maxLength={5000} className="w-full resize-y rounded-2xl border border-[#e5e6e5] bg-[#fbfbfa] p-4 text-[15px] leading-7 outline-none transition placeholder:text-[#a0a5ad] focus:border-ink/40 focus:ring-4 focus:ring-ink/5" />
@@ -137,17 +127,14 @@ export default function App() {
               </div>
             </form>
             {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
-            <div className="mt-6 border-t border-[#ececea] pt-5"><p className="mb-3 text-xs font-bold uppercase tracking-[.12em] text-muted">Try a sample</p><div className="flex flex-wrap gap-2">{quickExamples.map((example, i) => <button key={i} onClick={() => { setMessage(example); setError('') }} className="rounded-full border border-[#e8e8e5] px-3 py-2 text-left text-xs leading-5 text-ink/75 transition hover:border-ink/30 hover:bg-paper">{['Bank KYC', 'Prize fee', 'UPI request'][i]}</button>)}</div></div>
+            <div className="mt-6 border-t border-[#ececea] pt-5"><p className="mb-3 text-xs font-bold uppercase tracking-[.12em] text-muted">Try a sample</p><div className="flex flex-wrap gap-2">{quickExamples.map((example, i) => <button key={i} type="button" onClick={() => { setMessage(example); setError('') }} className="rounded-full border border-[#e8e8e5] px-3 py-2 text-left text-xs leading-5 text-ink/75 transition hover:border-ink/30 hover:bg-paper">{['Bank KYC', 'Prize fee', 'UPI request'][i]}</button>)}</div></div>
           </section>
         </section>
-
         {result && <ResultCard result={result} onCopy={copyAdvice} copied={copied} />}
-
         <section className="mt-14 grid gap-8 border-t border-[#e2e1dc] pt-9 md:grid-cols-[1fr_auto] md:items-end">
           <div><p className="text-xs font-bold uppercase tracking-[.15em] text-muted">Your recent checks</p><h2 className="mt-2 text-xl font-semibold">A little more peace of mind.</h2>{history.length === 0 ? <p className="mt-3 text-sm text-muted">Your checks will appear here. Your messages stay on this device’s local app database.</p> : <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{history.map((item) => <li key={item.id} className="rounded-2xl border border-black/5 bg-white p-4"><div className="flex items-center justify-between gap-2"><span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${item.risk_level === 'high' ? 'bg-red-50 text-red-700' : item.risk_level === 'medium' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>{levelText[item.risk_level]}</span><span className="text-xs text-muted">{new Date(item.created_at).toLocaleDateString()}</span></div><p className="mt-3 line-clamp-2 text-sm leading-6 text-ink/80">{item.message}</p></li>)}</ul>}</div>
           <a href="#check-heading" className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-danger">Start a new check <ArrowUpRight size={16} /></a>
         </section>
-
         <footer className="mt-14 flex flex-col gap-3 border-t border-[#e2e1dc] pt-6 text-xs leading-5 text-muted sm:flex-row sm:items-center sm:justify-between"><span className="flex items-center gap-2"><CircleHelp size={15} /> RUKO is an early-warning aid, not a guarantee or financial advice.</span><span>In immediate danger or financial loss? Contact your bank and India’s cybercrime helpline 1930.</span></footer>
       </main>
     </div>
@@ -164,6 +151,7 @@ function ResultCard({ result, onCopy, copied }) {
   const Icon = style.Icon
   return <section className={`mt-8 rounded-[1.75rem] border p-5 sm:p-8 ${style.panel}`} aria-live="polite" aria-labelledby="result-heading">
     <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start"><div className="flex gap-4"><span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${style.icon}`}><Icon size={23} /></span><div><p className="text-xs font-bold uppercase tracking-[.13em] text-muted">Your RUKO read · {style.label}</p><h2 id="result-heading" className="mt-2 text-xl font-semibold sm:text-2xl">{style.title}</h2><p className="mt-2 text-sm leading-6 text-muted">This is a rule-based first look, not a definitive verdict. When in doubt, verify using an official channel you find yourself.</p></div></div><div className="rounded-xl bg-white/80 px-4 py-3 text-center"><span className="block text-2xl font-bold">{result.score}<span className="text-sm font-medium text-muted">/100</span></span><span className="text-[10px] font-bold uppercase tracking-[.1em] text-muted">risk signals</span></div></div>
-    <div className="mt-7 grid gap-6 md:grid-cols-2"><div><h3 className="text-sm font-bold">What stood out</h3>{result.indicators.length ? <ul className="mt-3 space-y-3">{result.indicators.map((item, index) => <li key={index} className="flex gap-2 text-sm leading-6 text-ink/80"><AlertTriangle size={16} className="mt-1 shrink-0 text-danger" />{item}</li>)}</ul> : <p className="mt-3 flex gap-2 text-sm leading-6 text-ink/75"><Check size={17} className="mt-1 shrink-0 text-emerald-700" />No common pressure or sensitive-information cues were detected.</p>}</div><div className="rounded-2xl bg-white/75 p-5"><h3 className="text-sm font-bold">A safe next step</h3><ul className="mt-3 space-y-2.5">{result.advice.map((item, index) => <li key={index} className="flex gap-2 text-sm leading-6 text-ink/80"><ChevronRight size={16} className="mt-1 shrink-0 text-danger" />{item}</li>)}</ul><button onClick={onCopy} className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-ink hover:text-danger">{copied ? <Check size={14} /> : <Volume2 size={14} />}{copied ? 'Copied steps' : 'Copy these steps'}</button></div></div>
+    <p className="mt-6 rounded-xl bg-white/75 px-4 py-3 text-sm leading-6 text-ink/80"><strong className="text-ink">Why this result: </strong>{result.explanation}</p>
+    <div className="mt-7 grid gap-6 md:grid-cols-2"><div><h3 className="text-sm font-bold">Specific warning signs</h3>{result.indicators.length ? <ul className="mt-3 space-y-3">{result.indicators.map((item, index) => <li key={index} className="flex gap-2 text-sm leading-6 text-ink/80"><AlertTriangle size={16} className="mt-1 shrink-0 text-danger" />{item}</li>)}</ul> : <p className="mt-3 flex gap-2 text-sm leading-6 text-ink/75"><Check size={17} className="mt-1 shrink-0 text-emerald-700" />No common pressure or sensitive-information cues were detected.</p>}</div><div className="rounded-2xl bg-white/75 p-5"><h3 className="text-sm font-bold">Recommended action</h3><ul className="mt-3 space-y-2.5">{result.advice.map((item, index) => <li key={index} className="flex gap-2 text-sm leading-6 text-ink/80"><ChevronRight size={16} className="mt-1 shrink-0 text-danger" />{item}</li>)}</ul><button onClick={onCopy} className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-ink hover:text-danger">{copied ? <Check size={14} /> : <Volume2 size={14} />}{copied ? 'Copied steps' : 'Copy these steps'}</button></div></div>
   </section>
 }
