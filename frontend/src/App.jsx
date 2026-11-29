@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ArrowUpRight, Check, ChevronRight, CircleHelp, Headphones, LoaderCircle, LockKeyhole, Mic, MicOff, Shield, ShieldAlert, Volume2, Wifi, WifiOff } from 'lucide-react'
-import { canUseSpeechSynthesis, getRecognitionConstructor, getSpeechRecognitionError, VOICE_LANGUAGES } from './voice.js'
+import { appendTranscript, canUseSpeechSynthesis, configureRecognition, findSpeechVoice, getRecognitionConstructor, getSpeechRecognitionError, VOICE_LANGUAGES } from './voice.js'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
 
@@ -80,15 +80,11 @@ export default function App() {
     }
 
     try {
-      const instance = new SpeechRecognition()
+      const instance = configureRecognition(new SpeechRecognition(), selectedLanguage)
       const existingText = message.trim()
-      instance.lang = selectedLanguage
-      instance.interimResults = true
-      instance.continuous = false
       instance.onresult = (event) => {
-        const transcript = Array.from(event.results).map((part) => part[0].transcript).join(' ').trim()
-        const combined = [existingText, transcript].filter(Boolean).join(' ').slice(0, 5000)
-        setMessage(combined)
+        const transcript = Array.from(event.results).map((part) => part[0].transcript).join(' ')
+        setMessage(appendTranscript(existingText, transcript))
       }
       instance.onerror = (event) => {
         setListening(false)
@@ -124,9 +120,7 @@ export default function App() {
     window.speechSynthesis.cancel()
     const utterance = new window.SpeechSynthesisUtterance(result.advice.join('. '))
     utterance.lang = selectedLanguage
-    const voices = window.speechSynthesis.getVoices()
-    const voice = voices.find((item) => item.lang?.toLowerCase() === selectedLanguage.toLowerCase())
-      || voices.find((item) => item.lang?.toLowerCase().startsWith(selectedLanguage.slice(0, 2).toLowerCase()))
+    const voice = findSpeechVoice(window.speechSynthesis.getVoices(), selectedLanguage)
     if (voice) utterance.voice = voice
     utterance.onstart = () => setSpeaking(true)
     utterance.onend = () => setSpeaking(false)
@@ -216,6 +210,6 @@ function ResultCard({ result, onCopy, copied, onSpeak, onStopSpeaking, speaking,
   return <section className={`mt-8 rounded-[1.75rem] border p-5 sm:p-8 ${style.panel}`} aria-live="polite" aria-labelledby="result-heading">
     <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start"><div className="flex gap-4"><span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${style.icon}`}><Icon size={23} /></span><div><p className="text-xs font-bold uppercase tracking-[.13em] text-muted">Your RUKO read · {style.label}</p><h2 id="result-heading" className="mt-2 text-xl font-semibold sm:text-2xl">{style.title}</h2><p className="mt-2 text-sm leading-6 text-muted">This is a rule-based first look, not a definitive verdict. When in doubt, verify using an official channel you find yourself.</p></div></div><div className="rounded-xl bg-white/80 px-4 py-3 text-center"><span className="block text-2xl font-bold">{result.score}<span className="text-sm font-medium text-muted">/100</span></span><span className="text-[10px] font-bold uppercase tracking-[.1em] text-muted">risk signals</span></div></div>
     <p className="mt-6 rounded-xl bg-white/75 px-4 py-3 text-sm leading-6 text-ink/80"><strong className="text-ink">Why this result: </strong>{result.explanation}</p>
-    <div className="mt-7 grid gap-6 md:grid-cols-2"><div><h3 className="text-sm font-bold">Specific warning signs</h3>{result.indicators.length ? <ul className="mt-3 space-y-3">{result.indicators.map((item, index) => <li key={index} className="flex gap-2 text-sm leading-6 text-ink/80"><AlertTriangle size={16} className="mt-1 shrink-0 text-danger" />{item}</li>)}</ul> : <p className="mt-3 flex gap-2 text-sm leading-6 text-ink/75"><Check size={17} className="mt-1 shrink-0 text-emerald-700" />No common pressure or sensitive-information cues were detected.</p>}</div><div className="rounded-2xl bg-white/75 p-5"><h3 className="text-sm font-bold">Recommended action</h3><ul className="mt-3 space-y-2.5">{result.advice.map((item, index) => <li key={index} className="flex gap-2 text-sm leading-6 text-ink/80"><ChevronRight size={16} className="mt-1 shrink-0 text-danger" />{item}</li>)}</ul><div className="mt-4 flex flex-wrap gap-4"><button type="button" onClick={speaking ? onStopSpeaking : onSpeak} disabled={!speechAvailable} className="inline-flex items-center gap-2 text-xs font-bold text-ink hover:text-danger disabled:cursor-not-allowed disabled:opacity-50" aria-label={speaking ? 'Stop reading recommendations' : 'Read recommendations aloud'}>{speaking ? <MicOff size={14} /> : <Volume2 size={14} />}{speaking ? 'Stop reading' : speechAvailable ? 'Read aloud' : 'Speech playback unavailable'}</button><button type="button" onClick={onCopy} className="inline-flex items-center gap-2 text-xs font-bold text-ink hover:text-danger">{copied ? <Check size={14} /> : <Volume2 size={14} />}{copied ? 'Copied steps' : 'Copy steps'}</button></div></div></div>
+    <div className="mt-7 grid gap-6 md:grid-cols-2"><div><h3 className="text-sm font-bold">Specific warning signs</h3>{result.indicators.length ? <ul className="mt-3 space-y-3">{result.indicators.map((item, index) => <li key={index} className="flex gap-2 text-sm leading-6 text-ink/80"><AlertTriangle size={16} className="mt-1 shrink-0 text-danger" />{item}</li>)}</ul> : <p className="mt-3 flex gap-2 text-sm leading-6 text-ink/75"><Check size={17} className="mt-1 shrink-0 text-emerald-700" />No common pressure or sensitive-information cues were detected.</p>}</div><div className="rounded-2xl bg-white/75 p-5"><h3 className="text-sm font-bold">Recommended action</h3><ul className="mt-3 space-y-2.5">{result.advice.map((item, index) => <li key={index} className="flex gap-2 text-sm leading-6 text-ink/80"><ChevronRight size={16} className="mt-1 shrink-0 text-danger" />{item}</li>)}</ul><p className="mt-3 text-xs leading-5 text-muted">Recommendations are currently written in English. Spoken playback availability and pronunciation depend on your device and installed voices.</p><div className="mt-4 flex flex-wrap gap-4"><button type="button" onClick={speaking ? onStopSpeaking : onSpeak} disabled={!speechAvailable} className="inline-flex items-center gap-2 text-xs font-bold text-ink hover:text-danger disabled:cursor-not-allowed disabled:opacity-50" aria-label={speaking ? 'Stop reading recommendations' : 'Read recommendations aloud'}>{speaking ? <MicOff size={14} /> : <Volume2 size={14} />}{speaking ? 'Stop reading' : speechAvailable ? 'Read aloud' : 'Speech playback unavailable'}</button><button type="button" onClick={onCopy} className="inline-flex items-center gap-2 text-xs font-bold text-ink hover:text-danger">{copied ? <Check size={14} /> : <Volume2 size={14} />}{copied ? 'Copied steps' : 'Copy steps'}</button></div></div></div>
   </section>
 }

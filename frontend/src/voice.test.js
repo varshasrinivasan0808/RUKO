@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { canUseSpeechSynthesis, getRecognitionConstructor, getSpeechRecognitionError, VOICE_LANGUAGES } from './voice.js'
+import { appendTranscript, canUseSpeechSynthesis, configureRecognition, findSpeechVoice, getRecognitionConstructor, getSpeechRecognitionError, VOICE_LANGUAGES } from './voice.js'
 
 test('offers only the requested Indian English and Indic voice locales', () => {
   assert.deepEqual(VOICE_LANGUAGES.map(({ code }) => code), ['en-IN', 'hi-IN', 'te-IN', 'ta-IN'])
@@ -13,6 +13,27 @@ test('detects native and prefixed browser speech recognition implementations', (
   assert.equal(getRecognitionConstructor({ webkitSpeechRecognition: PrefixedRecognition }), PrefixedRecognition)
   assert.equal(getRecognitionConstructor({}), null)
   assert.equal(getRecognitionConstructor(undefined), null)
+})
+
+test('configures one-shot recognition with the selected locale', () => {
+  const recognition = configureRecognition({}, 'ta-IN')
+  assert.equal(recognition.lang, 'ta-IN')
+  assert.equal(recognition.interimResults, true)
+  assert.equal(recognition.continuous, false)
+})
+
+test('combines speech with editable existing text and enforces the API limit', () => {
+  assert.equal(appendTranscript(' typed words ', ' spoken words '), 'typed words spoken words')
+  assert.equal(appendTranscript('', 'hello'), 'hello')
+  assert.equal(appendTranscript('12345', '67890', 8), '12345 67')
+})
+
+test('chooses a matching speech-synthesis locale with a language fallback', () => {
+  const hindi = { lang: 'hi-IN' }
+  const genericHindi = { lang: 'hi' }
+  assert.equal(findSpeechVoice([genericHindi, hindi], 'hi-IN'), hindi)
+  assert.equal(findSpeechVoice([genericHindi], 'hi-IN'), genericHindi)
+  assert.equal(findSpeechVoice([], 'te-IN'), null)
 })
 
 test('provides actionable permission and language support guidance', () => {
